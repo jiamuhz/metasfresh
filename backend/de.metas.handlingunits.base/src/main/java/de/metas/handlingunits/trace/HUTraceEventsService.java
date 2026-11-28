@@ -53,6 +53,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -649,6 +650,10 @@ public class HUTraceEventsService
 		{
 			final List<I_M_HU_Assignment> huAssignments = huAccessService.retrieveHuAssignments(model);
 
+			// A single record can have several HU assignments that all resolve to the same VHU (e.g. one assignment for
+			// the whole HU and one for its TU). Emit one trace event per VHU only, to avoid duplicate events.
+			final Set<HuId> vhuIdsAlreadyTraced = new HashSet<>();
+
 			for (final I_M_HU_Assignment huAssignment : huAssignments)
 			{
 				final HuId topLevelHuId = HuId.ofRepoIdOrNull(huAccessService.retrieveTopLevelHuId(huAssignment.getM_HU()));
@@ -688,6 +693,13 @@ public class HUTraceEventsService
 
 				for (final I_M_HU vhu : vhus)
 				{
+					final HuId vhuId = HuId.ofRepoId(vhu.getM_HU_ID());
+					if (!vhuIdsAlreadyTraced.add(vhuId))
+					{
+						logger.debug("Skipping duplicate trace event for vhu={} and model={}", vhuId, model);
+						continue;
+					}
+
 					final Optional<IPair<ProductId, Quantity>> productAndQty = huAccessService.retrieveProductAndQty(vhu);
 					if (!productAndQty.isPresent())
 					{
@@ -711,9 +723,18 @@ public class HUTraceEventsService
 	{
 		final List<I_M_HU_Assignment> huAssignments = huAccessService.retrieveHuAssignments(ppCostCollector);
 
+		// Same as in createAndAddEvents: several assignments may resolve to the same HU/VHU, but each of them must
+		// result in only one trace event.
+		final Set<HuId> huIdsAlreadyTraced = new HashSet<>();
+
 		for (final I_M_HU_Assignment huAssignment : huAssignments)
 		{
 			final HuId huId = HuId.ofRepoId(huAssignment.getM_HU_ID());
+			if (!huIdsAlreadyTraced.add(huId))
+			{
+				logger.debug("Skipping duplicate trace event for hu={} and costCollector={}", huId, ppCostCollector);
+				continue;
+			}
 			final I_M_HU huRecord = handlingUnitsBL.getById(huId);
 
 			builder.orgId(OrgId.ofRepoIdOrNull(ppCostCollector.getAD_Org_ID()))
@@ -734,6 +755,12 @@ public class HUTraceEventsService
 
 			for (final I_M_HU vhu : vhus)
 			{
+				final HuId vhuId = HuId.ofRepoId(vhu.getM_HU_ID());
+				if (!huIdsAlreadyTraced.add(vhuId))
+				{
+					logger.debug("Skipping duplicate trace event for vhu={} and costCollector={}", vhuId, ppCostCollector);
+					continue;
+				}
 				createTraceForPOIssueOrReceiptHU(builder, ppCostCollector, vhu);
 			}
 		}

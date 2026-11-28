@@ -210,6 +210,65 @@ public class HUTraceEventsServiceTests
 		assertThat(allHuTraceRecords.get(3).getM_HU_ID()).isEqualTo(luHu22.getM_HU_ID());
 	}
 
+	/**
+	 * A single record can have two HU assignments that both resolve to the same VHU (e.g. one for the whole HU and one
+	 * for its TU). As their {@code Updated} timestamps differ, the existing-db-record check in {@link HUTraceRepository}
+	 * does not catch them - but still only one trace event shall be created.
+	 */
+	@Test
+	public void createAndAddEventsWithSameVhuAssignedTwice()
+	{
+		final I_AD_User user = newInstance(I_AD_User.class);
+		user.setLogin("user");
+		user.setName("we-just-need-some-record-as-a-reference");
+		save(user);
+		final TableRecordReference ref = TableRecordReference.of(user);
+
+		final I_M_HU luHu = saveFluent(newInstance(I_M_HU.class));
+		final I_M_HU vhu = createVHU(X_M_HU.HUSTATUS_Active);
+		final ProductId productId = newProduct("prod1");
+		final Quantity qty = Quantity.of(1, uom);
+
+		final long updatedMillis = System.currentTimeMillis();
+		final I_M_HU_Assignment huAssignment1 = createHuAssignment(ref, luHu, vhu, updatedMillis);
+		final I_M_HU_Assignment huAssignment2 = createHuAssignment(ref, luHu, vhu, updatedMillis + 100);
+
+		Mockito.doReturn(ImmutableList.of(huAssignment1, huAssignment2)).when(huAccessService).retrieveHuAssignments(user);
+		Mockito.doReturn(luHu.getM_HU_ID()).when(huAccessService).retrieveTopLevelHuId(luHu);
+		Mockito.doReturn(Optional.of(ImmutablePair.of(productId, qty))).when(huAccessService).retrieveProductAndQty(vhu);
+
+		final HUTraceEventBuilder builder = HUTraceEvent.builder()
+				.orgId(OrgId.ofRepoId(10))
+				.inOutId(12).type(HUTraceType.MATERIAL_RECEIPT);
+
+		huTraceEventsService.createAndAddEvents(builder, ImmutableList.of(user));
+
+		assertThat(retrieveAllHUTraceRecords()).hasSize(1);
+	}
+
+	private I_M_HU_Assignment createHuAssignment(
+			final TableRecordReference ref,
+			final I_M_HU hu,
+			final I_M_HU vhu,
+			final long updatedMillis)
+	{
+		de.metas.common.util.time.SystemTime.setTimeSource(() -> updatedMillis);
+		try
+		{
+			final I_M_HU_Assignment huAssignment = newInstance(I_M_HU_Assignment.class);
+			huAssignment.setM_HU_ID(hu.getM_HU_ID());
+			huAssignment.setVHU_ID(vhu.getM_HU_ID());
+			huAssignment.setAD_Table_ID(ref.getAD_Table_ID());
+			huAssignment.setRecord_ID(ref.getRecord_ID());
+			save(huAssignment);
+			return huAssignment;
+		}
+		finally
+		{
+			de.metas.common.util.time.SystemTime.resetTimeSource();
+		}
+	}
+
 	private I_M_HU createVHU(final String huStatus)
 	{
 		final I_M_HU vhu = saveFluent(newInstance(I_M_HU.class));
