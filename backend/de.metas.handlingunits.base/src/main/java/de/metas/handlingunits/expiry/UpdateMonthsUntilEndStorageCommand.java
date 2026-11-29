@@ -58,7 +58,8 @@ final class UpdateMonthsUntilEndStorageCommand
 			return OptionalInt.empty();
 		}
 
-		final int monthsUntilEndStorageDate = (int)ChronoUnit.MONTHS.between(endStorageDate, today);
+		// positive = months remaining until the end date, negative = months already passed since the end date
+		final int monthsUntilEndStorageDate = (int)ChronoUnit.MONTHS.between(today, endStorageDate);
 		return OptionalInt.of(monthsUntilEndStorageDate);
 	}
 
