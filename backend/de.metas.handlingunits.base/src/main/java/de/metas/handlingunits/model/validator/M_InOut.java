@@ -203,17 +203,17 @@ public class M_InOut
 			return;
 		}
 
-		// task #1306: Do not genertate empties movements for customer returns
-		if (returnsServiceFacade.isCustomerReturn(inout))
-		{
-			return;
-		}
-
 		// do nothing if this is not an empties shipment/receipt
 		if (!huEmptiesService.isEmptiesInOut(inout))
 		{
 			return;
 		}
+
+		// NOTE: An empties in-out (Leergutanlieferung / Leergutausgabe) is always a material receipt with IsSOTrx=Y,
+		// so HUInOutBL.isCustomerReturn() returns true for it as well. Filtering it out here (as done for regular
+		// customer returns, see task #1306) would prevent the empties movement from ever being generated, meaning
+		// the empty containers would never enter the empties warehouse.
+		// Regular customer returns which are not empties documents are already excluded by the check above.
 
 		// Actually generate the empties movements
 		huEmptiesService.generateMovementFromEmptiesInout(inout);
