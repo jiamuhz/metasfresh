@@ -11,6 +11,7 @@ import de.metas.handlingunits.IHandlingUnitsBL;
 import de.metas.handlingunits.IHandlingUnitsDAO;
 import de.metas.handlingunits.exceptions.HUException;
 import de.metas.handlingunits.model.I_M_HU;
+import de.metas.handlingunits.model.I_M_HU_QRCode;
 import de.metas.handlingunits.model.X_M_HU;
 import de.metas.handlingunits.model.X_M_HU_PI_Version;
 import de.metas.handlingunits.reservation.HUReservationService;
@@ -254,6 +255,7 @@ public class SqlHUEditorViewRepository implements HUEditorViewRepository
 				.setReservedForOrderLine(orderLineIdWithReservation.orElse(null))
 				.setPackingInfo(extractPackingInfo(hu, huRecordType))
 				.setClearanceStatus(getHUClearanceStatusLookupValue(hu))
+				.setDisplayableQRCode(getDisplayableQRCodes(huId))
 				.setProject(createProjectLookupValue(projectId));
 		//
 		// Acquire Best Before Date if required
@@ -407,6 +409,24 @@ public class SqlHUEditorViewRepository implements HUEditorViewRepository
 				.setProject(createProjectLookupValue(projectId))
 				//
 				.build();
+	}
+
+	/**
+	 * @return the HU's displayable QR codes, separated by "; " or empty string if there are none
+	 */
+	private String getDisplayableQRCodes(@NonNull final HuId huId)
+	{
+		final List<I_M_HU_QRCode> qrCodes = queryBL.createQueryBuilder(I_M_HU_QRCode.class)
+				.addEqualsFilter(I_M_HU_QRCode.COLUMNNAME_M_HU_ID, huId.getRepoId())
+				.addOnlyActiveRecordsFilter()
+				.create()
+				.list();
+
+		return qrCodes
+				.stream()
+				.map(I_M_HU_QRCode::getDisplayableQRCode)
+				.filter(Objects::nonNull)
+				.collect(Collectors.joining("; "));
 	}
 
 	@Nullable

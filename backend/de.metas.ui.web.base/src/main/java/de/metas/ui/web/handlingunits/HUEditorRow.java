@@ -190,6 +190,17 @@ public final class HUEditorRow implements IViewRow
 	)
 	private final JSONLookupValue huStatusDisplay;
 
+	public static final String FIELDNAME_DisplayableQRCode = "DisplayableQRCode";
+	@ViewColumn(fieldName = FIELDNAME_DisplayableQRCode, captionKey = FIELDNAME_DisplayableQRCode, widgetType = DocumentFieldWidgetType.Text,
+			sorting = false,
+			layouts = {
+					@ViewColumnLayout(when = JSONViewDataType.grid, seqNo = 75),
+					@ViewColumnLayout(when = JSONViewDataType.includedView, seqNo = 75)
+			}
+	)
+	@Nullable
+	private final String displayableQRCode;
+
 	public static final String FIELDNAME_IsReserved = I_M_HU.COLUMNNAME_IsReserved;
 	private final boolean huReserved;
 
@@ -267,6 +278,7 @@ public final class HUEditorRow implements IViewRow
 		project = builder.project;
 
 		clearanceStatus = builder.clearanceStatus;
+		displayableQRCode = builder.displayableQRCode;
 
 		this.locatorId = builder.locatorId;
 		this.locator = locatorId != null
@@ -706,6 +718,9 @@ public final class HUEditorRow implements IViewRow
 		@Nullable
 		private JSONLookupValue clearanceStatus;
 
+		@Nullable
+		private String displayableQRCode;
+
 		private List<HUEditorRow> includedRows = null;
 		@Nullable
 		private OrderLineId orderLineReservation = null;
@@ -929,6 +944,12 @@ public final class HUEditorRow implements IViewRow
 		public Builder setClearanceStatus(@Nullable final JSONLookupValue clearanceStatusLookupValue)
 		{
 			clearanceStatus = clearanceStatusLookupValue;
+			return this;
+		}
+
+		public Builder setDisplayableQRCode(@Nullable final String displayableQRCode)
+		{
+			this.displayableQRCode = displayableQRCode;
 			return this;
 		}
 
