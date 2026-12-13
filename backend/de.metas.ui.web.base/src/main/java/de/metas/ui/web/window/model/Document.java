@@ -2087,6 +2087,15 @@ public final class Document
 	{
 		final EnumSet<DocumentStandardAction> standardActions = EnumSet.allOf(DocumentStandardAction.class);
 
+		// Remove New action if the tab does not allow creating new documents
+		// (i.e. AD_Tab.IsInsertRecord=N or the tab's ReadOnlyLogic is always true).
+		// NOTE: the backend would reject the creation anyway (see DocumentCollection.assertNewDocumentAllowed),
+		// so we avoid showing a button which can never succeed.
+		if (getEntityDescriptor().getAllowCreateNewLogic().toOptionalBoolean().isFalse())
+		{
+			standardActions.remove(DocumentStandardAction.New);
+		}
+
 		// Remove Clone action if not supported
 		if (!getEntityDescriptor().isCloneEnabled())
 		{
