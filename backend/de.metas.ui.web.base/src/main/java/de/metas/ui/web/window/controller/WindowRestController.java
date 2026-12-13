@@ -61,6 +61,7 @@ import de.metas.ui.web.window.descriptor.factory.NewRecordDescriptorsProvider;
 import de.metas.ui.web.window.events.DocumentWebsocketPublisher;
 import de.metas.ui.web.window.exceptions.DocumentLayoutBuildException;
 import de.metas.ui.web.window.model.Document;
+import de.metas.ui.web.window.model.DocumentStandardAction;
 import de.metas.ui.web.window.model.DocumentChangeLogService;
 import de.metas.ui.web.window.model.DocumentCollection;
 import de.metas.ui.web.window.model.DocumentQueryOrderByList;
@@ -835,6 +836,25 @@ public class WindowRestController
 			return field.getZoomIntoInfo()
 					.overrideWindowIdIfPossible(customizedWindowInfoMapRepository.get());
 		}
+	}
+
+	/**
+	 * Returns the standard actions (New, Delete, Print etc) which are available at window level,
+	 * i.e. before any document is loaded.
+	 * <p>
+	 * Mostly used by the list view, which has no document loaded and therefore cannot take the
+	 * actions from the document JSON.
+	 */
+	@Monitor(type = PerformanceMonitoringService.Type.REST_CONTROLLER_WITH_WINDOW_ID)
+	@GetMapping("/{windowId}/standardActions")
+	public Set<DocumentStandardAction> getStandardActions(@PathVariable("windowId") final String windowIdStr)
+	{
+		userSession.assertLoggedIn();
+
+		final WindowDocumentTypeId windowId = WindowDocumentTypeId.fromJson(windowIdStr);
+		final DocumentEntityDescriptor entityDescriptor = documentCollection.getDocumentEntityDescriptor(windowId);
+
+		return Document.computeStandardActions(entityDescriptor);
 	}
 
 	@Monitor(type = PerformanceMonitoringService.Type.REST_CONTROLLER_WITH_WINDOW_ID)

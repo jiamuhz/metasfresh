@@ -2085,25 +2085,36 @@ public final class Document
 
 	public Set<DocumentStandardAction> getStandardActions()
 	{
+		return computeStandardActions(getEntityDescriptor());
+	}
+
+	/**
+	 * Computes the standard actions which are available for the given entity descriptor.
+	 * <p>
+	 * NOTE: this is also used to tell the frontend which actions are available at window level,
+	 * before any document is loaded.
+	 */
+	public static Set<DocumentStandardAction> computeStandardActions(@NonNull final DocumentEntityDescriptor entityDescriptor)
+	{
 		final EnumSet<DocumentStandardAction> standardActions = EnumSet.allOf(DocumentStandardAction.class);
 
 		// Remove New action if the tab does not allow creating new documents
 		// (i.e. AD_Tab.IsInsertRecord=N or the tab's ReadOnlyLogic is always true).
 		// NOTE: the backend would reject the creation anyway (see DocumentCollection.assertNewDocumentAllowed),
 		// so we avoid showing a button which can never succeed.
-		if (getEntityDescriptor().getAllowCreateNewLogic().toOptionalBoolean().isFalse())
+		if (entityDescriptor.getAllowCreateNewLogic().toOptionalBoolean().isFalse())
 		{
 			standardActions.remove(DocumentStandardAction.New);
 		}
 
 		// Remove Clone action if not supported
-		if (!getEntityDescriptor().isCloneEnabled())
+		if (!entityDescriptor.isCloneEnabled())
 		{
 			standardActions.remove(DocumentStandardAction.Clone);
 		}
 
 		// Remove Print action if document is not printable (https://github.com/metasfresh/metasfresh-webui-api/issues/570)
-		if (!getEntityDescriptor().isPrintable())
+		if (!entityDescriptor.isPrintable())
 		{
 			standardActions.remove(DocumentStandardAction.Print);
 		}

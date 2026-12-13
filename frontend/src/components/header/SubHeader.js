@@ -4,7 +4,7 @@ import React, { Component } from 'react';
 import onClickOutside from 'react-onclickoutside';
 import { connect } from 'react-redux';
 
-import { elementPathRequest } from '../../api';
+import { elementPathRequest, windowStandardActionsRequest } from '../../api';
 import { updateBreadcrumb } from '../../actions/MenuActions';
 import { getSelection, getTableId } from '../../reducers/tables';
 import keymap from '../../shortcuts/keymap';
@@ -23,12 +23,13 @@ class SubHeader extends Component {
   state = {
     pdfSrc: null,
     elementPath: '',
+    windowStandardActions: [],
   };
 
   componentDidMount() {
     document.getElementsByClassName('js-subheader-column')[0].focus();
 
-    const { entity, windowId } = this.props;
+    const { entity, windowId, standardActions } = this.props;
     const entityType = entity === 'board' ? 'board' : 'window';
 
     // Main dashboard view doesn't have a windowTyep and is throwing 404
@@ -36,6 +37,18 @@ class SubHeader extends Component {
       elementPathRequest(entityType, this.props.windowId).then((response) => {
         this.setState({ elementPath: response.data });
       });
+
+      // List view has no document loaded, so `standardActions` is empty.
+      // Ask the backend which actions are allowed at window level.
+      if (!standardActions || !standardActions.length) {
+        windowStandardActionsRequest(windowId)
+          .then((response) => {
+            this.setState({
+              windowStandardActions: (response && response.data) || [],
+            });
+          })
+          .catch(() => {});
+      }
     }
   }
 
@@ -373,13 +386,18 @@ class SubHeader extends Component {
       ? counterpart.translate('window.closeEditMode')
       : counterpart.translate('window.openEditMode');
 
+    // List view has no document loaded, so fall back to the window level actions.
+    const standardActionsEffective =
+      standardActions && standardActions.length
+        ? standardActions
+        : this.state.windowStandardActions || [];
+
     // Show "New" only when the backend says it is allowed for this view
     // (i.e. the tab allows inserting records and is not read-only).
-    // While the document data is not loaded yet (empty array) keep it visible.
+    // If no information is available at all, keep it visible.
     const isNewAllowed =
-      !standardActions ||
-      !standardActions.length ||
-      standardActions.includes('new');
+      !standardActionsEffective.length ||
+      standardActionsEffective.includes('new');
 
     return (
       <div className="subheader-column js-subheader-column" tabIndex={0}>

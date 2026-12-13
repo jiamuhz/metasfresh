@@ -8,6 +8,7 @@ import {
   getZoomIntoWindow,
   initQuickInput,
   topActionsRequest,
+  windowStandardActionsRequest,
 } from './window';
 import {
   advSearchRequest,
@@ -96,4 +97,5 @@ export {
   resetPasswordRequest,
   setUserLang,
   topActionsRequest,
+  windowStandardActionsRequest,
 };

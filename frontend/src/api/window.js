@@ -150,3 +150,13 @@ export function getPrintingOptions({ entity, windowId, docId, tabId, rowId }) {
       '/printingOptions'
   );
 }
+
+/**
+ * @method windowStandardActionsRequest
+ * @summary Returns the standard actions allowed at window level (before any document is loaded).
+ * Used by the list view, which has no document data at hand.
+ * @param {string} windowId
+ */
+export function windowStandardActionsRequest(windowId) {
+  return get(`${config.API_URL}/window/${windowId}/standardActions`);
+}
