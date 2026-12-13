@@ -354,6 +354,7 @@ class SubHeader extends Component {
       redirect,
       selected,
       siteName,
+      standardActions,
       windowId,
     } = this.props;
     const { elementPath } = this.state;
@@ -371,6 +372,14 @@ class SubHeader extends Component {
     const editModeText = editmode
       ? counterpart.translate('window.closeEditMode')
       : counterpart.translate('window.openEditMode');
+
+    // Show "New" only when the backend says it is allowed for this view
+    // (i.e. the tab allows inserting records and is not read-only).
+    // While the document data is not loaded yet (empty array) keep it visible.
+    const isNewAllowed =
+      !standardActions ||
+      !standardActions.length ||
+      standardActions.includes('new');
 
     return (
       <div className="subheader-column js-subheader-column" tabIndex={0}>
@@ -392,7 +401,7 @@ class SubHeader extends Component {
 
         <div className="subheader-break" />
 
-        {windowId && (
+        {windowId && isNewAllowed && (
           <div
             id={`subheaderNav_${simplifyName(
               counterpart.translate('window.new.caption')
