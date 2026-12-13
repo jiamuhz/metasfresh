@@ -398,11 +398,11 @@ public abstract class DocumentId implements Serializable
 		{
 			if (isComposedKey())
 			{
-				throw new AdempiereException("Composed keys cannot be converted to int: " + this);
+				throw new AdempiereException("组合主键无法转换为整数：" + this);
 			}
 			else
 			{
-				throw new AdempiereException("String document IDs cannot be converted to int: " + this);
+				throw new AdempiereException("字符串类型的单据 ID 无法转换为整数：" + this);
 			}
 		}
 
