@@ -2107,6 +2107,15 @@ public final class Document
 			standardActions.remove(DocumentStandardAction.New);
 		}
 
+		// Remove Delete action if the tab does not allow deleting documents
+		// (i.e. AD_Tab.IsReadOnly=Y, tab's ReadOnlyLogic is always true or tab is not deleteable).
+		// NOTE: the backend would reject the deletion anyway (see DocumentCollection.assertDeleteDocumentAllowed),
+		// so we avoid showing a button which can never succeed.
+		if (entityDescriptor.getAllowDeleteLogic().toOptionalBoolean().isFalse())
+		{
+			standardActions.remove(DocumentStandardAction.Delete);
+		}
+
 		// Remove Clone action if not supported
 		if (!entityDescriptor.isCloneEnabled())
 		{
