@@ -68,6 +68,7 @@ public class ProcessPickingCandidatesCommand
 {
 	private final ITrxManager trxManager = Services.get(ITrxManager.class);
 	private final IHUContextFactory huContextFactory = Services.get(IHUContextFactory.class);
+	private final IHandlingUnitsBL handlingUnitsBL = Services.get(IHandlingUnitsBL.class);
 
 	private final IHUShipmentScheduleBL huShipmentScheduleBL = Services.get(IHUShipmentScheduleBL.class);
 	private final IInvoiceCandBL invoiceCandidatesService = Services.get(IInvoiceCandBL.class);
@@ -136,9 +137,38 @@ public class ProcessPickingCandidatesCommand
 			return; // OK
 		}
 
+		if (pickingCandidate.getPickFrom().isPickFromHU())
+		{
+			assertPickFromHUIsUsable(pickingCandidate);
+		}
+
 		if (pickingCandidate.getPackedToHuId() != null)
 		{
 			throw new AdempiereException("Picking candidate shall not be already packed: " + pickingCandidate);
+		}
+	}
+
+	/**
+	 * Make sure the HU we are going to pick from is still usable
+	 * (i.e. it was not destroyed/emptied in the meantime).
+	 * Otherwise the processing would fail later with a confusing "cannot fully unload" error.
+	 */
+	private void assertPickFromHUIsUsable(@NonNull final PickingCandidate pickingCandidate)
+	{
+		final HuId pickFromHUId = pickingCandidate.getPickFrom().getHuId();
+		if (pickFromHUId == null)
+		{
+			return;
+		}
+
+		final I_M_HU pickFromHU = handlingUnitsBL.getById(pickFromHUId);
+		if (handlingUnitsBL.isDestroyed(pickFromHU))
+		{
+			throw new AdempiereException("Picking candidate's source HU is destroyed and cannot be picked from")
+					.setParameter("pickingCandidateId", pickingCandidate.getId())
+					.setParameter("pickFromHUId", pickFromHUId)
+					.setParameter("huStatus", pickFromHU.getHUStatus())
+					.appendParametersToMessage();
 		}
 	}
 
